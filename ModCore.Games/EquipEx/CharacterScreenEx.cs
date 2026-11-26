@@ -8,7 +8,7 @@ public class CharacterScreenEx : MBSingleton<CharacterScreenEx>
 {
     private static readonly List<EquipTab> Tabs = EquipTab.Tabs;
 
-    private readonly IndexButton[] _tabButtons = new IndexButton[Tabs.Count + 4];
+    private readonly IndexButton[] _tabButtons = new IndexButton[Tabs.Count + 5];
 
     private CharacterScreen _screen = null!;
 
@@ -63,9 +63,10 @@ public class CharacterScreenEx : MBSingleton<CharacterScreenEx>
         tabButtons[1] = screen.WoundsTabButton;
         tabButtons[2] = screen.MagicTabButton;
         tabButtons[3] = screen.CharacterTabButton;
-        for (var i = 4; i < tabButtons.Length; i++)
+        tabButtons[4] = screen.AppearanceTabButton;
+        for (var i = 5; i < tabButtons.Length; i++)
         {
-            var tab = Tabs[i - 4];
+            var tab = Tabs[i - 5];
             var tabBtn = Instantiate(tabPrefab, tabsParent, false);
             tabBtn.Setup(i, "", tab.TabName, false);
             tabBtn.Selected = false;
@@ -79,7 +80,7 @@ public class CharacterScreenEx : MBSingleton<CharacterScreenEx>
 
     public void ChangeTab(int index)
     {
-        if (index >= Tabs.Count + 4) return;
+        if (index >= Tabs.Count + 5) return;
 
         if (gameObject.activeInHierarchy)
         {
@@ -94,7 +95,7 @@ public class CharacterScreenEx : MBSingleton<CharacterScreenEx>
             button.Selected = button.Index == index;
         }
 
-        var tab = index >= 4 ? Tabs[index - 4] : null;
+        var tab = index >= 5 ? Tabs[index - 5] : null;
 
         _screen.TitleText.text = index switch
         {
@@ -102,15 +103,24 @@ public class CharacterScreenEx : MBSingleton<CharacterScreenEx>
             1 => LocalizedString.Wounds,
             2 => LocalizedString.Magic,
             3 => LocalizedString.Character,
+            4 => LocalizedString.Appearance,
             _ => tab!.TabName
         };
 
-        if (index == 3)
+        switch (index)
         {
-            _screen.UpdateInRunPerks();
-            _screen.EquipmentAndWoundsGroup.SetActive(false);
-            _screen.CharacterSheetGroup.SetActive(true);
-            return;
+            case 3:
+                _screen.UpdateInRunPerks();
+                _screen.EquipmentAndWoundsGroup.SetActive(false);
+                _screen.CharacterSheetGroup.SetActive(true);
+                _screen.AppearanceGroup?.SetActive(false);
+                return;
+            case 4:
+                _screen.SetupAppearanceTab();
+                _screen.EquipmentAndWoundsGroup.SetActive(false);
+                _screen.CharacterSheetGroup.SetActive(false);
+                _screen.AppearanceGroup?.SetActive(true);
+                return;
         }
 
         var line = _screen.EquipmentSlotsLine;
@@ -141,11 +151,13 @@ public class CharacterScreenEx : MBSingleton<CharacterScreenEx>
 
         _screen.EquipmentAndWoundsGroup.SetActive(true);
         _screen.CharacterSheetGroup.SetActive(false);
+        _screen.AppearanceGroup?.SetActive(false);
     }
 
     public void Open()
     {
         Game.Grm!.CloseAllPopups(true);
+        _screen.ResetRenameInput();
         gameObject.SetActive(true);
 
         if (!_screen.EquipmentSlotsLine) return;
@@ -173,7 +185,7 @@ public class CharacterScreenEx : MBSingleton<CharacterScreenEx>
                 {
                     var tab = Tabs[i];
                     if (!tab.IsThis(card)) continue;
-                    ChangeTab(i + 4);
+                    ChangeTab(i + 5);
                     break;
                 }
             }
